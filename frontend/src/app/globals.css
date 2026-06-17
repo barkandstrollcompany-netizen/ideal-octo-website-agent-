@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: oklch(0.145 0 0);
+  --color-foreground: oklch(0.985 0 0);
+  --color-primary: oklch(0.585 0.233 277.117);
+  --color-secondary: oklch(0.37 0.013 285.805);
+  --color-muted: oklch(0.269 0.015 285.804);
+  --color-accent: oklch(0.585 0.233 277.117);
+  --color-border: oklch(0.269 0.015 285.804);
+  --color-card: oklch(0.178 0.009 285.803);
+  --color-card-foreground: oklch(0.985 0 0);
+}
+
+/*
+  The default border color has changed to `currentColor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks as intended.
+*/
+*,
+::after,
+::before {
+  border-color: var(--color-border, currentColor);
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+}
