@@ -1,0 +1,129 @@
+// This is your Prisma schema file — the foundation for our data models.
+// Run `npx prisma generate` after editing to regenerate Prisma Client.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Auth / Users ────────────────────────────────────────────────────────────
+
+model Account {
+  id                String  @id @default(cuid())
+  email             String  @unique
+  name              String?
+  passwordHash      String?
+  stripeCustomerId  String?
+  subscriptionTier  String? // "starter" | "agency_pro" | "enterprise"
+  creditsRemaining  Int     @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  campaigns Campaign[]
+}
+
+// ─── Lead Generation ─────────────────────────────────────────────────────────
+
+model LeadSource {
+  id        String   @id @default(cuid())
+  accountId String
+  name      String   // e.g. "Plumbers in Austin"
+  searchQuery String
+  location  String
+  totalLeadsFound Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  account Account @relation(fields: [accountId], references: [id])
+  leads   Lead[]
+}
+
+model Lead {
+  id            String   @id @default(cuid())
+  sourceId      String
+  businessName  String
+  address       String?
+  phone         String?
+  email         String?
+  websiteUrl    String?  // their current website (or null if missing)
+  hasWebsite    Boolean  @default(false)
+  rating        Float?
+  reviewCount   Int?
+  googleMapsUrl String?
+  status        String   @default("discovered") // discovered | demo_created | emailed | replied | booked
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  source LeadSource @relation(fields: [sourceId], references: [id])
+  demo   Demo?
+}
+
+// ─── Website Demo Builder ────────────────────────────────────────────────────
+
+model Demo {
+  id              String   @id @default(cuid())
+  leadId          String   @unique
+  templateId      String?
+  previewUrl      String?  // hosted demo URL
+  industry        String?
+  businessName    String?
+  businessPhone   String?
+  businessEmail   String?
+  businessAddress String?
+  generatedAt     DateTime @default(now())
+  status          String   @default("pending") // pending | generated | failed
+
+  lead     Lead          @relation(fields: [leadId], references: [id])
+  outreach Outreach[]
+}
+
+// ─── Outreach / Email Campaign ───────────────────────────────────────────────
+
+model Campaign {
+  id        String   @id @default(cuid())
+  accountId String
+  name      String
+  subject   String?
+  body      String?  // email body template
+  status    String   @default("draft") // draft | active | completed
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  account   Account   @relation(fields: [accountId], references: [id])
+  outreach  Outreach[]
+}
+
+model Outreach {
+  id          String   @id @default(cuid())
+  campaignId  String?
+  demoId      String
+  emailTo     String
+  emailFrom   String
+  subject     String
+  body        String
+  sentAt      DateTime?
+  openedAt    DateTime?
+  clickedAt   DateTime?
+  repliedAt   DateTime?
+  bookedAt    DateTime?
+  status      String   @default("pending") // pending | sent | opened | clicked | replied | booked | bounced
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  campaign Campaign? @relation(fields: [campaignId], references: [id])
+  demo     Demo      @relation(fields: [demoId], references: [id])
+}
+
+// ─── Credits / Usage Tracking ────────────────────────────────────────────────
+
+model UsageRecord {
+  id          String   @id @default(cuid())
+  accountId   String
+  action      String   // lead_search | demo_generated | email_sent | sms_sent
+  creditsUsed Int      @default(1)
+  createdAt   DateTime @default(now())
+}
